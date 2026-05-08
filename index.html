@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KM Pescados | Inteligência de Estoque</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --primary: #f97316; 
+            --accent: #38bdf8;  
+            --secondary: #94a3b8;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #facc15;
+            --text-white: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: var(--text-white);
+            min-height: 100vh;
+        }
+
+        /* LOGIN SCREEN */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 2000; background: var(--bg);
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .login-card { width: 100%; max-width: 350px; text-align: center; }
+
+        #app-content { display: none; padding-bottom: 110px; }
+
+        main { max-width: 600px; margin: 0 auto; padding: 20px; }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* INSIGHTS CARDS */
+        .insight-container {
+            display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 5px;
+            scrollbar-width: none;
+        }
+        .insight-container::-webkit-scrollbar { display: none; }
+
+        .insight-card {
+            min-width: 200px; background: rgba(255,255,255,0.05);
+            border-left: 4px solid var(--primary); padding: 15px; border-radius: 15px;
+        }
+        .insight-card.danger { border-left-color: var(--danger); }
+        .insight-card.warning { border-left-color: var(--warning); }
+        .insight-card h4 { font-size: 0.7rem; color: var(--secondary); margin-bottom: 5px; }
+        .insight-card p { font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+
+        /* HEADER & LOGO */
+        .logo-text { font-size: 1.8rem; font-weight: 800; color: var(--primary); display: block; }
+        
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; font-size: 0.75rem; margin-bottom: 6px; color: var(--secondary); }
+        input, select {
+            width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(15, 23, 42, 0.6); color: white; outline: none;
+        }
+
+        button {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            font-weight: 800; cursor: pointer; background: var(--primary); color: white;
+        }
+
+        nav {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 95%; max-width: 500px; background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px); border-radius: 25px; display: flex;
+            padding: 8px; border: 1px solid rgba(255,255,255,0.1); z-index: 1000;
+        }
+        .nav-btn {
+            color: var(--secondary); text-align: center; flex: 1; 
+            display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+        }
+        .nav-btn.active { color: var(--primary); }
+
+        .tab-content { display: none; animation: slideUp 0.4s ease; }
+        .tab-content.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .logout-btn { position: absolute; top: 20px; right: 20px; background: none; color: var(--secondary); width: auto; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <span class="logo-text"><i class="fas fa-ship"></i> KM Pescados</span>
+            <p style="color: var(--secondary); margin-bottom: 30px;">Painel de Inteligência</p>
+            <div class="input-group">
+                <label>Usuário</label>
+                <input type="text" id="user-input" value="admin">
+            </div>
+            <div class="input-group">
+                <label>Senha</label>
+                <input type="password" id="pass-input" value="1234">
+            </div>
+            <button onclick="handleLogin()">Acessar Sistema</button>
+        </div>
+    </div>
+
+    <div id="app-content">
+        <button class="logout-btn" onclick="handleLogout()"><i class="fas fa-power-off"></i></button>
+        
+        <main>
+            <header style="text-align: center; margin-bottom: 25px;">
+                <span class="logo-text" style="font-size: 1.5rem;">KM PESCADOS</span>
+                <p id="tab-title" style="font-size: 0.7rem; color: var(--secondary); letter-spacing: 2px; text-transform: uppercase;">Dashboard</p>
+            </header>
+
+            <div id="tab-home" class="tab-content active">
+                <h3 style="font-size: 0.8rem; margin-bottom: 10px; color: var(--accent);"><i class="fas fa-lightbulb"></i> INSIGHTS DO DIA</h3>
+                <div class="insight-container" id="insights-list">
+                    </div>
+
+                <div class="glass-card" style="background: linear-gradient(135deg, var(--primary), #ea580c); border: none;">
+                    <span style="color: white; font-size: 0.7rem; font-weight: 600;">ESTOQUE TOTAL</span>
+                    <h2 id="total-kg" style="color: white; font-weight: 800; font-size: 2.2rem;">0.00 kg</h2>
+                </div>
+
+                <div id="inventory-list"></div>
+            </div>
+
+            <div id="tab-mov" class="tab-content">
+                <div class="glass-card">
+                    <h3>Registrar Movimento</h3>
+                    <div class="input-group">
+                        <label>Tipo</label>
+                        <select id="mov-type">
+                            <option value="IN">Entrada (+)</option>
+                            <option value="OUT">Saída (-)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Espécie</label>
+                        <select id="mov-species"></select>
+                    </div>
+                    <div class="input-group">
+                        <label>Peso (Kg)</label>
+                        <input type="number" id="mov-weight" step="0.01" placeholder="0.00">
+                    </div>
+                    <button onclick="processMov()">Confirmar Lançamento</button>
+                </div>
+            </div>
+
+            <div id="tab-products" class="tab-content">
+                <div class="glass-card">
+                    <h3>Cadastrar Espécie</h3>
+                    <div class="input-group">
+                        <label>Nome do Produto</label>
+                        <input type="text" id="new-product-name" placeholder="Ex: Pirarucu">
+                    </div>
+                    <button onclick="addProduct()" style="background: var(--accent); color: #000;">Adicionar ao Portfólio</button>
+                </div>
+                <div id="active-products-list"></div>
+            </div>
+
+            <div id="tab-history" class="tab-content">
+                <div id="history-list"></div>
+            </div>
+        </main>
+
+        <nav>
+            <div class="nav-btn active" onclick="showTab('home')"><i class="fas fa-th-large"></i><span>Geral</span></div>
+            <div class="nav-btn" onclick="showTab('mov')"><i class="fas fa-weight"></i><span>Balança</span></div>
+            <div class="nav-btn" onclick="showTab('products')"><i class="fas fa-box-open"></i><span>Catálogo</span></div>
+            <div class="nav-btn" onclick="showTab('history')"><i class="fas fa-history"></i><span>Logs</span></div>
+        </nav>
+    </div>
+
+    <script>
+        // CONFIG E DADOS
+        const DB_KEY = 'KM_Pescados_V3';
+        let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
+            stock: { "Tilápia": 8.5, "Salmão": 45.0, "Tambaqui": 12.0 },
+            logs: []
+        };
+
+        function save() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+            render();
+        }
+
+        // LOGIN SIMULADO
+        function handleLogin() {
+            if(document.getElementById('user-input').value === "admin" && document.getElementById('pass-input').value === "1234") {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-content').style.display = 'block';
+                render();
+            }
+        }
+
+        function handleLogout() { location.reload(); }
+
+        // NAVEGAÇÃO
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            event.currentTarget.classList.add('active');
+            document.getElementById('tab-title').innerText = id;
+        }
+
+        // MOTOR DE INSIGHTS (DINÂMICO)
+        function generateInsights() {
+            const insightsList = document.getElementById('insights-list');
+            insightsList.innerHTML = '';
+            
+            const lowStock = Object.entries(db.stock).filter(([name, qty]) => qty < 10 && qty > 0);
+            const emptyStock = Object.entries(db.stock).filter(([name, qty]) => qty <= 0);
+            
+            // Insight 1: Reposição Urgente
+            if(lowStock.length > 0) {
+                insightsList.innerHTML += `
+                    <div class="insight-card danger">
+                        <h4>REPOSIÇÃO</h4>
+                        <p>${lowStock[0][0]} está acabando (${lowStock[0][1]}kg). Ligue para o fornecedor.</p>
+                    </div>`;
+            }
+
+            // Insight 2: Estoque Parado (Simulação baseada em logs)
+            const recentOut = db.logs.filter(l => l.type === 'OUT').map(l => l.species);
+            const stagnant = Object.keys(db.stock).filter(s => !recentOut.includes(s) && db.stock[s] > 0);
+            if(stagnant.length > 0) {
+                insightsList.innerHTML += `
+                    <div class="insight-card warning">
+                        <h4>ESTOQUE PARADO</h4>
+                        <p>${stagnant[0]} sem saída recente. Que tal uma promoção?</p>
+                    </div>`;
+            }
+
+            // Insight 3: Saúde Geral
+            const total = Object.values(db.stock).reduce((a, b) => a + b, 0);
+            insightsList.innerHTML += `
+                <div class="insight-card">
+                    <h4>STATUS GERAL</h4>
+                    <p>Você tem ${Object.keys(db.stock).length} espécies ativas totalizando ${total.toFixed(1)}kg.</p>
+                </div>`;
+        }
+
+        // LÓGICA CORE
+        function addProduct() {
+            const name = document.getElementById('new-product-name').value.trim();
+            if(!name) return;
+            db.stock[name] = 0;
+            document.getElementById('new-product-name').value = '';
+            save();
+        }
+
+        function processMov() {
+            const type = document.getElementById('mov-type').value;
+            const species = document.getElementById('mov-species').value;
+            const weight = parseFloat(document.getElementById('mov-weight').value);
+
+            if(!species || isNaN(weight) || weight <= 0) return alert("Peso inválido!");
+            if(type === 'OUT' && db.stock[species] < weight) return alert("Saldo insuficiente!");
+
+            db.stock[species] += (type === 'IN' ? weight : -weight);
+            db.logs.push({
+                date: new Date().toLocaleTimeString('pt-BR'),
+                type, species, weight
+            });
+
+            document.getElementById('mov-weight').value = '';
+            save();
+            showTab('home');
+        }
+
+        function render() {
+            const invList = document.getElementById('inventory-list');
+            const movSelect = document.getElementById('mov-species');
+            const prodList = document.getElementById('active-products-list');
+            const hList = document.getElementById('history-list');
+            
+            invList.innerHTML = ''; movSelect.innerHTML = ''; prodList.innerHTML = '';
+            let total = 0;
+
+            Object.entries(db.stock).sort((a,b) => a[1] - b[1]).forEach(([fish, qty]) => {
+                total += qty;
+                invList.innerHTML += `
+                    <div class="glass-card" style="margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center;">
+                        <span>${fish}</span>
+                        <span style="font-weight:800; color:${qty < 10 ? 'var(--danger)' : 'white'}">${qty.toFixed(2)} Kg</span>
+                    </div>`;
+                movSelect.innerHTML += `<option value="${fish}">${fish}</option>`;
+                prodList.innerHTML += `
+                    <div class="glass-card" style="padding:10px; margin-bottom:5px; display:flex; justify-content:space-between">
+                        <span>${fish}</span>
+                        <i class="fas fa-trash" style="color:var(--danger)" onclick="delete db.stock['${fish}']; save();"></i>
+                    </div>`;
+            });
+
+            document.getElementById('total-kg').innerText = total.toFixed(2) + ' kg';
+            hList.innerHTML = db.logs.slice(-20).reverse().map(log => `
+                <div style="font-size:0.7rem; padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between">
+                    <span>${log.date} - ${log.species}</span>
+                    <b style="color:${log.type === 'IN' ? 'var(--success)' : 'var(--primary)'}">${log.type === 'IN' ? '+' : '-'}${log.weight}kg</b>
+                </div>
+            `).join('');
+
+            generateInsights();
+        }
+    </script>
+</body>
+</html>
